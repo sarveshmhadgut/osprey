@@ -1,0 +1,53 @@
+[project]
+name = "osprey"
+version = "0.1.0"
+description = "Self-RAG pipeline with hybrid Chroma + BM25 retrieval, DuckDuckGo web search fallback, and LangGraph reflection loops."
+readme = "README.md"
+authors = [
+    { name = "Sarvesh Mhadgut", email = "sarveshmhadgut@icloud.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "ddgs>=9.16.1",
+    "langchain>=1.5.3",
+    "langchain-chroma>=1.2.0",
+    "langchain-community>=0.4.2",
+    "langchain-core>=1.9.3",
+    "langchain-google-genai>=4.6.0",
+    "langgraph>=1.3.1",
+    "pydantic>=2.14.4",
+    "pymupdf>=2.2",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "rank-bm25>=0.2.2",
+    "rich>=15.0.0",
+    "termcolor>=3.4.0",
+]
+
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=9.2.0",
+    "ruff>=0.9.0",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 150
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # Pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+]
+ignore = [
+    "E402", # Module level import not at top of file (dynamic sys.path root resolution required for standalone execution)
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

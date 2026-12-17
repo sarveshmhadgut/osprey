@@ -1,0 +1,49 @@
+llm:
+  model: "gemini-4-hydrogen"
+  thinking_level: "medium"
+  max_output_tokens: 5000
+  timeout: 60
+
+embeddings:
+  model: "gemini-embedding-2"
+  request_options:
+    timeout: 60
+
+document_splitting:
+  chunk_size: 1000
+  chunk_overlap: 200
+
+retriever:
+  search_type: "hybrid"
+  k: 5
+  alpha: 0.5
+  rrf_k: 60
+  context_window: 1
+
+evaluation:
+  hit_min_threshold: 7.5
+  miss_max_threshold: 3.5
+
+retries:
+  rag_retrieval_max_retries: 1
+  rag_query_rewriting_max_retries: 1
+  web_search_max_retries: 1
+
+paths:
+  files_dir: "files"
+  artifacts_dir: "artifacts"
+  max_artifacts_runs: 50
+  persist_directory: "chroma_store"
+  use_existing_store: true
+
+tracing:
+  enabled: true
+  project: "osprey"
+
+web_search:
+  region: "us-en"
+  max_results: 5
+  timeout: 15
+
+document_ingestion:
+  max_file_size_mb: 25

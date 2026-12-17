@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Lint, Type Check & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.14
+        run: uv python install 3.14
+
+      - name: Install dependencies
+        run: uv sync --frozen --all-extras --dev
+
+      - name: Ruff lint
+        run: uv run ruff check src tests main.py
+
+      - name: Ruff format check
+        run: uv run ruff format --check src tests main.py
+
+      - name: Mypy type check
+        run: uv run mypy src tests main.py --explicit-package-bases --ignore-missing-imports
+
+      - name: Bytecode compile check
+        run: uv run python -m compileall -q src tests main.py
+
+      - name: Verify workflow diagram
+        env:
+          GOOGLE_API_KEY: goofy-ahh-google-key
+          LANGCHAIN_API_KEY: goofy-ahh-langchain-key
+        run: uv run python -m src.util.update_workflow_diagram --check
+
+      - name: Run pytest
+        env:
+          GOOGLE_API_KEY: goofy-ahh-google-key
+          LANGCHAIN_API_KEY: goofy-ahh-langchain-key
+        run: uv run pytest -v
+
+      - name: Dependency vulnerability scan
+        # Unpatched upstream in chromadb 1.5.9 / orjson 3.13.0; re-check on lockfile upgrades
+        run: >
+          uv export --frozen --no-hashes | uvx pip-audit -r /dev/stdin
+          --ignore-vuln PYSEC-2026-311
+          --ignore-vuln PYSEC-2026-3813
+          --ignore-vuln PYSEC-2026-3814
+          --ignore-vuln PYSEC-2026-3815
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406

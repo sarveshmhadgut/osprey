@@ -1,0 +1,14 @@
+[
+  {
+    "query": "Compare Primary Lavender and Warm Butter Cream hex codes and usages",
+    "expected_terms": ["#B5A3FF", "Primary Lavender", "#FFE6B0", "Warm Butter / Cream"]
+  },
+  {
+    "query": "Warm Butter Cream strings warnings and Dim Greys Inactive terminal black",
+    "expected_terms": ["#FFE6B0", "Warm Butter / Cream", "#8C8C8C", "Dim Greys / Inactive"]
+  },
+  {
+    "query": "Pure Pitch Blacks canvas background and Deep Indigo Shadow comments",
+    "expected_terms": ["#000000", "Pure Pitch Blacks", "#4b4188", "Deep Indigo / Shadow"]
+  }
+]

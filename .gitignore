@@ -1,0 +1,49 @@
+# Environment & Secrets (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python Caches & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Build & Packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Runtime Storage, Vector Stores & Logs
+chroma_store/
+logs/
+*.log
+*.db
+*.sqlite*
+*.pkl
+
+# Runtime Documents & Artifacts (preserve skeleton with .gitkeep)
+**/files/artifacts/**
+!**/files/artifacts/
+!**/files/artifacts/.gitkeep
+**/files/cache/**
+!**/files/cache/
+!**/files/cache/.gitkeep
+**/files/documents/**
+!**/files/documents/
+!**/files/documents/.gitkeep
+**/files/workflows/**
+!**/files/workflows/
+!**/files/workflows/.gitkeep
+
+# Operating System Files
+.DS_Store
+Thumbs.db
