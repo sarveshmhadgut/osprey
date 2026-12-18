@@ -10,29 +10,31 @@ ROOT: Path = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from langchain_core.documents import Document  # noqa: E402
+from langchain_core.documents import Document
 
-from src.core.rag import get_rag_engine  # noqa: E402
-from src.core.retriever import HybridRetriever  # noqa: E402
+from src.core.rag import get_rag_engine
+from src.core.retriever import HybridRetriever
+
+DEFAULT_DATASET_PATH: Path = ROOT / "scripts" / "eval_dataset.json"
 
 DEFAULT_EVAL_CASES: list[dict[str, Any]] = [
     {
-        "query": "VS Code settings color palette hex codes for dark onyx surfaces",
-        "expected_terms": ["#0B0B12", "#11111a", "#11111B", "#0B0B1277"],
+        "query": "Compare Primary Lavender and Warm Butter Cream hex codes and usages",
+        "expected_terms": ["#B5A3FF", "Primary Lavender", "#FFE6B0", "Warm Butter / Cream"],
     },
     {
-        "query": "Primary Lavender signature UI accent hex code and usages",
-        "expected_terms": ["#B5A3FF", "Signature UI Accent", "focus rings"],
+        "query": "Warm Butter Cream strings warnings and Dim Greys Inactive terminal black",
+        "expected_terms": ["#FFE6B0", "Warm Butter / Cream", "#8C8C8C", "Dim Greys / Inactive"],
     },
     {
-        "query": "Mint Seafoam Cyan classes types interfaces git additions",
-        "expected_terms": ["#80FFEA", "Classes", "git additions"],
+        "query": "Pure Pitch Blacks canvas background and Deep Indigo Shadow comments",
+        "expected_terms": ["#000000", "Pure Pitch Blacks", "#4b4188", "Deep Indigo / Shadow"],
     },
 ]
 
 
 def _score_case(documents: list[Document], expected_terms: list[str]) -> tuple[bool, float, int]:
-    combined_text: str = "\n".join(doc.page_content for doc in documents).lower()
+    combined_text: str = "\n".join(document.page_content for document in documents).lower()
     if not expected_terms:
         return True, 1.0, len(combined_text)
     matched: int = sum(1 for term in expected_terms if term.lower() in combined_text)
@@ -46,6 +48,8 @@ def evaluate_context_window(
     k: int | None = None,
 ) -> dict[int, dict[str, float]]:
     """Run retrieval evaluation for each `context_window` value and return summary metrics."""
+    if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
+        raise ValueError(f"k must be a positive integer, got {k!r}.")
     rag_engine = get_rag_engine()
     base_retriever = rag_engine.get_retriever(k=k)
     if not isinstance(base_retriever, HybridRetriever):
@@ -53,6 +57,8 @@ def evaluate_context_window(
 
     results: dict[int, dict[str, float]] = {}
     for window in windows:
+        if isinstance(window, bool) or not isinstance(window, int) or window < 0:
+            raise ValueError(f"context_window must be a non-negative integer, got {window!r}.")
         retriever = base_retriever.model_copy(update={"context_window": window})
         hits: int = 0
         total_recall: float = 0.0
@@ -60,8 +66,11 @@ def evaluate_context_window(
         total_chars: int = 0
 
         for case in cases:
-            query: str = str(case["query"])
-            expected_terms: list[str] = [str(term) for term in case.get("expected_terms", [])]
+            query: str = str(case.get("query", ""))
+            raw_expected_terms: Any = case.get("expected_terms", [])
+            if not isinstance(raw_expected_terms, list):
+                raise ValueError(f"expected_terms must be a list for query {query!r}.")
+            expected_terms: list[str] = [str(term) for term in raw_expected_terms]
             documents: list[Document] = retriever.invoke(query)
             is_hit, recall, char_count = _score_case(documents, expected_terms)
             hits += int(is_hit)
@@ -88,8 +97,12 @@ def main() -> None:
     args = parser.parse_args()
 
     cases: list[dict[str, Any]] = DEFAULT_EVAL_CASES
-    if args.dataset is not None:
-        cases = json.loads(args.dataset.read_text(encoding="utf-8"))
+    dataset_path: Path | None = args.dataset if args.dataset is not None else (DEFAULT_DATASET_PATH if DEFAULT_DATASET_PATH.is_file() else None)
+    if dataset_path is not None:
+        loaded_cases: Any = json.loads(dataset_path.read_text(encoding="utf-8"))
+        if not isinstance(loaded_cases, list) or not all(isinstance(item, dict) for item in loaded_cases):
+            raise ValueError(f"Dataset file must contain a JSON array of objects: {dataset_path}")
+        cases = loaded_cases
 
     metrics: dict[int, dict[str, float]] = evaluate_context_window(cases=cases, windows=args.windows, k=args.k)
 
@@ -106,3 +119,11 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+__all__: list[str] = [
+    "DEFAULT_DATASET_PATH",
+    "DEFAULT_EVAL_CASES",
+    "evaluate_context_window",
+    "main",
+]

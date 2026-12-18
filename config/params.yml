@@ -20,10 +20,6 @@ retriever:
   rrf_k: 60
   context_window: 1
 
-evaluation:
-  hit_min_threshold: 7.5
-  miss_max_threshold: 3.5
-
 retries:
   rag_retrieval_max_retries: 1
   rag_query_rewriting_max_retries: 1
@@ -32,13 +28,7 @@ retries:
 paths:
   files_dir: "files"
   artifacts_dir: "artifacts"
-  max_artifacts_runs: 50
   persist_directory: "chroma_store"
-  use_existing_store: true
-
-tracing:
-  enabled: true
-  project: "osprey"
 
 web_search:
   region: "us-en"
@@ -47,3 +37,12 @@ web_search:
 
 document_ingestion:
   max_file_size_mb: 25
+
+caching:
+  enabled: true
+  llm_cache_enabled: true
+  llm_cache_backend: "memory"
+  llm_cache_maxsize: 512
+  llm_cache_sqlite_path: "files/cache/llm_cache.db"
+  web_search_max_entries: 256
+  web_search_ttl_seconds: 600

@@ -1,11 +1,13 @@
+"""Compiled web search fallback LangGraph subgraph with retry loop."""
+
 from langgraph.graph import END, START, StateGraph
 
 from src.core.nodes import (
-    route_web_search_extraction,
     web_query_rewriting_node,
     web_search_extraction_node,
     web_search_node,
 )
+from src.core.routing import route_web_search_extraction
 from src.core.schema import State
 
 web_graph = StateGraph(state_schema=State)
@@ -22,9 +24,8 @@ web_graph.add_conditional_edges(
     source="web_search_extraction",
     path=route_web_search_extraction,
     path_map={
-        "invoke_web_search_extraction": END,
         "retry_web_search": "web_query_rewriting",
-        "end_workflow": END,
+        "exit_web_search": END,
     },
 )
 

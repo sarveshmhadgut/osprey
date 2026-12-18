@@ -52,7 +52,7 @@ class WorkflowCancelledError(Exception):
     """Raised when an in-flight LangGraph workflow execution is cancelled by the client."""
 
 
-def _raise_if_cancelled(config: Mapping[str, Any] | None) -> None:
+def raise_if_cancelled(config: Mapping[str, Any] | None) -> None:
     """Raise `WorkflowCancelledError` if `configurable.cancel_event` in `config` is set."""
     if not config:
         return
@@ -63,10 +63,12 @@ def _raise_if_cancelled(config: Mapping[str, Any] | None) -> None:
 
 
 __all__: list[str] = [
-    "MyException",
     "ConfigurationError",
     "DocumentParsingError",
     "EmbeddingError",
+    "MyException",
     "ValidationError",
     "WorkflowCancelledError",
+    "error_message_detail",
+    "raise_if_cancelled",
 ]

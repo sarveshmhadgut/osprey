@@ -1,3 +1,5 @@
+"""Main LangGraph Self-RAG StateGraph assembly and compiled workflow."""
+
 from langgraph.graph import END, START, StateGraph
 
 from src.core.nodes import (
@@ -7,12 +9,14 @@ from src.core.nodes import (
     rag_query_rewriting_node,
     rag_retrieval_evaluation_node,
     rag_retrieval_node,
+    support_evaluation_node,
+    utility_assessment_node,
+)
+from src.core.routing import (
     route_query_routing,
     route_rag_retrieval_evaluation,
     route_support_evaluation,
     route_utility_assessment,
-    support_evaluation_node,
-    utility_assessment_node,
 )
 from src.core.schema import State
 from src.core.web_graph import web_subgraph
@@ -75,7 +79,7 @@ graph.add_conditional_edges(
     path=route_utility_assessment,
     path_map={
         "retry_rag_query_rewriting": "rag_query_rewriting",
-        "end_workflow": END,
+        "complete_workflow": END,
     },
 )
 

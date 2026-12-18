@@ -1,7 +1,9 @@
+"""Pydantic workflow state and structured LLM output schemas."""
+
 from typing import Literal
 
 from langchain_core.documents import Document
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class State(BaseModel):
@@ -10,6 +12,13 @@ class State(BaseModel):
         max_length=2000,
         description="The input query submitted by the user.",
     )
+
+    @field_validator("user_query")
+    @classmethod
+    def _reject_blank_user_query(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("user_query cannot be blank or whitespace-only.")
+        return value
 
     query_routing: Literal["local_rag", "web_search", "direct_generation"] = Field(
         default="direct_generation",
@@ -34,10 +43,6 @@ class State(BaseModel):
     rag_retrieval_relevance: bool = Field(
         default=False,
         description="Whether at least one retrieved document is relevant to the user query at a topic level.",
-    )
-    retrieved_rag_context: str = Field(
-        default="",
-        description="Formatted context string built from relevant retrieved documents.",
     )
 
     web_search_retry_count: int = Field(

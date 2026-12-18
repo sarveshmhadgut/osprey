@@ -1,13 +1,14 @@
 """
-helpers.py: Helper utilities for UUID generation.
+helpers.py: Helper utilities for UUID generation, text sanitization, and document formatting.
 """
 
 import sys
-from typing import Any
+from pathlib import Path
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from langchain_core.documents import Document
 
+from src.config import SUPPORTED_DOCUMENT_SUFFIXES, get_app_paths
 from src.exception import MyException, ValidationError
 from src.logger import logging
 
@@ -25,7 +26,7 @@ def generate_uuid(
     Raises `ValidationError` if `name`/`text` is missing or `namespace` is invalid.
     """
     try:
-        logging.info("Generating UUID...")
+        logging.debug("Generating UUID...")
 
         target_name: str | None = text if name is None else name
         if target_name is None or not isinstance(target_name, str):
@@ -48,7 +49,7 @@ def generate_uuid(
                 target_namespace = UUID(namespace)
             except Exception as exc:
                 raise ValidationError(
-                    f"Invalid namespace UUID string '{namespace}': {exc}",
+                    f"Invalid namespace UUID string (error_type={type(exc).__name__}).",
                     sys,
                 ) from exc
         else:
@@ -59,13 +60,13 @@ def generate_uuid(
 
         uuid_obj: UUID = uuid5(target_namespace, target_name)
         result_id: str = uuid_obj.hex if as_hex else str(uuid_obj)
-        logging.info(f"Generated UUID successfully: {result_id[:8]}...")
+        logging.debug(f"Generated UUID successfully: {result_id[:8]}...")
         return result_id
 
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to generate UUID: {e}")
+        logging.error(f"Failed to generate UUID (error_type={type(e).__name__}).")
         raise MyException(e, sys) from e
 
 
@@ -74,67 +75,42 @@ def sanitize_response(text: str) -> str:
     return "".join(character for character in text if character == "\n" or character == "\t" or ord(character) >= 32)
 
 
-def build_scoring_rubric(relevance_threshold: float = 7.0) -> str:
-    """Build a 2-tier dynamic scoring rubric string based on the relevance threshold."""
-    irrelevant_upper: float = round(relevance_threshold - 0.1, 1)
-    relevant_description: str = "The document directly addresses the query or provides key factual context needed to formulate an accurate answer."
-    irrelevant_description: str = "The document is off-topic, unrelated, or insufficient to help answer the query."
-    return (
-        f"Scoring Rubric (0.0 to 10.0):\n"
-        f"  - {relevance_threshold:.1f} to 10.0 (Relevant): {relevant_description}\n"
-        f"  - 0.0 to {irrelevant_upper:.1f} (Irrelevant): {irrelevant_description}"
-    )
-
-
 def format_numbered_documents(documents: list[Document]) -> str:
     """Format retrieved documents with 1-based [Document i] headers for batch evaluation."""
     return "\n\n".join(f"[Document {index}]\n{document.page_content}" for index, document in enumerate(documents, start=1))
 
 
-def partition_documents_by_score(
-    documents: list[Document],
-    evaluations: list[Any],
-    hit_min_threshold: float,
-    miss_max_threshold: float,
-) -> tuple[list[Document], list[Document], list[Document]]:
-    """Partition documents into (hit, ambiguous, miss) lists based on evaluation scores."""
-    scores_by_index: dict[int, float] = {item.document_index: item.score for item in evaluations}
-    hit_documents: list[Document] = []
-    ambiguous_documents: list[Document] = []
-    miss_documents: list[Document] = []
-    for index, document in enumerate(documents, start=1):
-        score: float = scores_by_index.get(index, 0.0)
-        if score >= hit_min_threshold:
-            hit_documents.append(document)
-        elif score <= miss_max_threshold:
-            miss_documents.append(document)
-        else:
-            ambiguous_documents.append(document)
-    return hit_documents, ambiguous_documents, miss_documents
-
-
 def get_available_rag_documents() -> str:
     """Return a formatted list of available local RAG document filenames."""
-    from pathlib import Path
-
-    from src.config import get_app_paths
-
     documents_dirpath: Path = get_app_paths().documents_dirpath
     if not documents_dirpath.exists():
         return "None"
-    document_names: list[str] = sorted(
-        path.relative_to(documents_dirpath).as_posix()
-        for path in documents_dirpath.rglob("*")
-        if path.is_file() and not any(part.startswith(".") for part in path.relative_to(documents_dirpath).parts)
-    )
+    base_dirpath: Path = documents_dirpath.resolve()
+    document_names: list[str] = []
+    for path in documents_dirpath.rglob("*"):
+        if path.suffix.lower() not in SUPPORTED_DOCUMENT_SUFFIXES:
+            continue
+        relative_path: Path = path.relative_to(documents_dirpath)
+        if any(part.startswith(".") for part in relative_path.parts):
+            continue
+        try:
+            if not path.is_file():
+                continue
+            resolved_path: Path = path.resolve()
+        except OSError:
+            continue
+        if not resolved_path.is_relative_to(base_dirpath):
+            continue
+        if any(part.startswith(".") for part in resolved_path.relative_to(base_dirpath).parts):
+            continue
+        document_names.append(relative_path.as_posix())
+    document_names.sort()
     return ", ".join(document_names) if document_names else "None"
 
 
 __all__: list[str] = [
-    "build_scoring_rubric",
     "format_numbered_documents",
     "generate_uuid",
     "get_available_rag_documents",
-    "partition_documents_by_score",
     "sanitize_response",
 ]

@@ -4,11 +4,6 @@ pdf_cleaning.py: Utilities for cleaning and normalizing raw text extracted from 
 
 import re
 import sys
-from pathlib import Path
-
-ROOT: Path = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from src.exception import DocumentParsingError, MyException, ValidationError
 from src.logger import logging
@@ -45,7 +40,7 @@ def normalize_characters(text: str) -> str:
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to normalize PDF characters: {e}")
+        logging.error(f"Failed to normalize PDF characters (error_type={type(e).__name__}).")
         raise DocumentParsingError(e, sys) from e
 
 
@@ -60,7 +55,7 @@ def repair_hyphenated_line_breaks(text: str) -> str:
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to repair hyphenated line breaks: {e}")
+        logging.error(f"Failed to repair hyphenated line breaks (error_type={type(e).__name__}).")
         raise DocumentParsingError(e, sys) from e
 
 
@@ -113,8 +108,8 @@ def remove_page_artifacts(text: str) -> str:
         # Restrict to front-matter numerals (i-xxxix) and avoid stripping English words (e.g., I, mix, dim, id)
         roman_pattern: str = (
             r"(?m)^[ \t]*"
-            r"(?:[-–—~•|\(\[\{][ \t]*(?:x{0,3}(?:ix|iv|v?i{0,3})|X{0,3}(?:IX|IV|V?I{0,3}))[ \t]*[-–—~•|\)\]\}]"
-            r"|(?:x{1,3}(?:ix|iv|v?i{0,3})|ix|iv|v?i{1,3}|X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|VI{0,3}|I{2,3}))"
+            r"(?:[-–—~•|\(\[\{][ \t]*(?=[ivxIVX])(?:x{0,3}(?:ix|iv|v?i{0,3})|X{0,3}(?:IX|IV|V?I{0,3}))[ \t]*[-–—~•|\)\]\}]"
+            r"|(?:x{1,3}(?:ix|iv|v?i{0,3})|ix|iv|v?i{1,3}|X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|VI{1,3}|I{2,3}))"
             r"[ \t]*$"
         )
         text = re.sub(roman_pattern, "", text)
@@ -130,18 +125,18 @@ def remove_page_artifacts(text: str) -> str:
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to remove PDF page artifacts: {e}")
+        logging.error(f"Failed to remove PDF page artifacts (error_type={type(e).__name__}).")
         raise DocumentParsingError(e, sys) from e
 
 
 def normalize_pdf_whitespace(text: str) -> str:
-    """Collapse all redundant whitespace, line breaks, and tabs into clean single spaces.
+    """Collapse redundant spaces and single line breaks while preserving paragraph breaks.
 
     Args:
         text (str): PDF text with inconsistent whitespace or hard line breaks.
 
     Returns:
-        str: Single-space normalized text with punctuation spacing cleaned.
+        str: Normalized text with paragraph breaks preserved and punctuation spacing cleaned.
 
     Raises:
         ValidationError: If text is None.
@@ -161,7 +156,7 @@ def normalize_pdf_whitespace(text: str) -> str:
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to normalize PDF whitespace: {e}")
+        logging.error(f"Failed to normalize PDF whitespace (error_type={type(e).__name__}).")
         raise DocumentParsingError(e, sys) from e
 
 
@@ -193,7 +188,7 @@ def clean_pdf(text: str) -> str:
     except MyException:
         raise
     except Exception as e:
-        logging.info(f"Failed to clean PDF text: {e}")
+        logging.error(f"Failed to clean PDF text (error_type={type(e).__name__}).")
         raise DocumentParsingError(e, sys) from e
 
 

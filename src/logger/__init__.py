@@ -5,25 +5,15 @@ Configures application-wide logging with rotating file handlers.
 import logging
 import os
 import sys
-from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-ROOT_DIRPATH: Path = Path(__file__).resolve().parents[2]
-if str(ROOT_DIRPATH) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIRPATH))
-
 from src.exception import MyException
 
+ROOT_DIRPATH: Path = Path(__file__).resolve().parents[2]
+
 LOGS_DIRNAME: str = "logs"
-
-
-def get_current_timestamp() -> str:
-    """Return the current UTC timestamp formatted as DD-Mon-YY_HH-MM-SS."""
-    return datetime.now(UTC).strftime("%d-%b-%y_%H-%M-%S")
-
-
-LOG_FILENAME: str = f"{get_current_timestamp()}.log"
+LOG_FILENAME: str = "osprey.log"
 MAX_BYTES: int = 5 * 1024 * 1024  # 5 MB
 BACKUP_COUNT: int = 4
 LOGS_DIRPATH: Path = ROOT_DIRPATH / LOGS_DIRNAME
@@ -55,23 +45,19 @@ def config_logger() -> None:
                 file_handler.setLevel(logging.INFO)
                 file_handler.setFormatter(log_format)
                 logger.addHandler(file_handler)
-            except OSError:
-                pass
+            except OSError as log_error:
+                print(f"Warning: file logging disabled (error_type={type(log_error).__name__})", file=sys.stderr)
 
         if not has_stream_handler:
             stream_handler: logging.StreamHandler = logging.StreamHandler(sys.stdout)
             stream_handler.setLevel(logging.INFO)
             stream_handler.setFormatter(log_format)
             logger.addHandler(stream_handler)
+
+        for noisy_logger in ("google_genai", "google_genai.models", "httpx", "httpx2", "httpcore", "urllib3"):
+            logging.getLogger(noisy_logger).setLevel(logging.WARNING)
     except Exception as e:
         raise MyException(e, sys) from e
-
-
-config_logger()
-
-
-for _noisy_logger in ("google_genai", "google_genai.models", "httpx", "httpx2", "httpcore", "urllib3"):
-    logging.getLogger(_noisy_logger).setLevel(logging.WARNING)
 
 
 __all__: list[str] = [

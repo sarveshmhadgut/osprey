@@ -37,22 +37,32 @@ jobs:
         run: uv sync --frozen --all-extras --dev
 
       - name: Ruff lint
-        run: uv run ruff check src tests main.py
+        run: uv run ruff check src tests scripts main.py notebooks/print_workflow.ipynb
 
       - name: Ruff format check
-        run: uv run ruff format --check src tests main.py
+        run: uv run ruff format --check src tests scripts main.py notebooks/print_workflow.ipynb
+
+      - name: Markdown lint
+        run: npx --yes markdownlint-cli2@0.24.2 README.md AGENTS.md
 
       - name: Mypy type check
-        run: uv run mypy src tests main.py --explicit-package-bases --ignore-missing-imports
+        run: uv run mypy src tests scripts main.py --explicit-package-bases --ignore-missing-imports
 
       - name: Bytecode compile check
-        run: uv run python -m compileall -q src tests main.py
+        run: uv run python -m compileall -q src tests scripts main.py
+
+      - name: Validate notebook syntax
+        run: >
+          uv run python -c "import ast, json; from pathlib import Path; nb = json.loads(Path('notebooks/print_workflow.ipynb').read_text(encoding='utf-8')); [ast.parse(''.join(cell['source'])) for cell in nb['cells'] if cell['cell_type'] == 'code']"
 
       - name: Verify workflow diagram
         env:
           GOOGLE_API_KEY: goofy-ahh-google-key
           LANGCHAIN_API_KEY: goofy-ahh-langchain-key
-        run: uv run python -m src.util.update_workflow_diagram --check
+          LANGCHAIN_TRACING_V2: "false"
+          LANGSMITH_TRACING: "false"
+          OSPREY_DISABLE_FILE_LOGGING: "1"
+        run: uv run python -m scripts.update_workflow_diagram --check
 
       - name: Run pytest
         env:
@@ -63,7 +73,7 @@ jobs:
       - name: Dependency vulnerability scan
         # Unpatched upstream in chromadb 1.5.9 / orjson 3.13.0; re-check on lockfile upgrades
         run: >
-          uv export --frozen --no-hashes | uvx pip-audit -r /dev/stdin
+          uv export --frozen --no-hashes | uvx pip-audit==2.10.1 -r /dev/stdin --no-deps --disable-pip
           --ignore-vuln PYSEC-2026-311
           --ignore-vuln PYSEC-2026-3813
           --ignore-vuln PYSEC-2026-3814
